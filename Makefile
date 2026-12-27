@@ -24,7 +24,7 @@ format:
 	@poetry run docformatter --in-place --recursive .
 
 build:
-	@docker-compose build cumplo-orchestrator --build-arg CUMPLO_PYPI_BASE64_KEY=`base64 -i cumplo-pypi-credentials.json`
+	@CUMPLO_PYPI_TOKEN=$$(gcloud auth print-access-token) docker compose build cumplo-orchestrator
 
 start:
 	@docker-compose up -d cumplo-orchestrator

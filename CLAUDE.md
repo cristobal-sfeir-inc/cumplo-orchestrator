@@ -39,6 +39,12 @@ confirm the CI gate passes cleanly before pushing.
 Registry with WIF (`vars.WIF_PROVIDER` + `vars.READER_SA` set at org level) so that
 `poetry install` can pull `cumplo-common` from the private registry.
 
+## Build and deploy
+- Images are built by `cloudbuild.yaml` on every push to `master` and deployed to Cloud Run.
+- No registry key exists anywhere: builds mount a short-lived token as a BuildKit secret.
+- Locally, `make build` uses your own `gcloud` login. For the dev container, export
+  `CUMPLO_PYPI_TOKEN=$(gcloud auth print-access-token)` before opening it.
+
 ## Gotchas
 - **`cumplo-common` blast radius.** This service depends on every release of `cumplo-common`.
   A breaking change there breaks this service. After updating `cumplo-common`, run
