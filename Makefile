@@ -15,13 +15,13 @@ lint:
 	@poetry run ruff check .
 	@poetry run ruff format --check .
 	@poetry run basedpyright
-	@poetry run docformatter --check --recursive .
+	@poetry run docformatter --check $$(git ls-files '*.py')
 
 .PHONY: format
 format:
 	@poetry run ruff format .
 	@poetry run ruff check --fix .
-	@poetry run docformatter --in-place --recursive .
+	@poetry run docformatter --in-place $$(git ls-files '*.py')
 
 build:
 	@CUMPLO_PYPI_TOKEN=$$(gcloud auth print-access-token) docker compose build cumplo-orchestrator
