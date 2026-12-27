@@ -1,4 +1,3 @@
-# pylint: disable=no-member
 """FastAPI application entry point for cumplo-orchestrator."""
 
 import json
@@ -13,6 +12,7 @@ from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from cumplo_orchestrator.business.distribution import DistributionError
 from cumplo_orchestrator.routers import funding_requests
 from cumplo_orchestrator.utils.constants import IS_TESTING, LOG_FORMAT
 
@@ -40,9 +40,11 @@ async def _validation_error_handler(_request: Request, error: ValidationError) -
     return JSONResponse(status_code=HTTPStatus.UNPROCESSABLE_ENTITY, content=content)
 
 
+@app.exception_handler(DistributionError)
+def _distribution_error_handler(_request: Request, error: DistributionError) -> JSONResponse:
+    """Answer with an error, so that Pub/Sub tries again."""
+    logger.error(str(error))
+    return JSONResponse({"detail": "Some users couldn't be reached"}, status_code=HTTPStatus.BAD_GATEWAY)
+
+
 app.include_router(funding_requests.router)
-
-
-@app.post(path="/wake-up", status_code=HTTPStatus.NO_CONTENT)
-def _wake_up() -> None:
-    """Wake up endpoint."""
