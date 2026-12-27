@@ -6,8 +6,12 @@ services:
       - 8001:8080
     build:
       context: .
-      dockerfile: Dockerfile.development
-      args:
-        - CUMPLO_PYPI_BASE64_KEY
+      target: development
+      secrets:
+        - cumplo_pypi_token
     volumes:
       - ./cumplo_orchestrator:/app/cumplo_orchestrator
+
+secrets:
+  cumplo_pypi_token:
+    environment: CUMPLO_PYPI_TOKEN

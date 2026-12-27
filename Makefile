@@ -1,22 +1,30 @@
-include .env
+-include .env
 export
 
 .PHONY: \
+  lint \
+  format \
   start \
   build \
   down \
   login \
   update_common
 
-# Runs linters
 .PHONY: lint
 lint:
-	@ruff check --fix
-	@ruff format
-	@mypy --config-file pyproject.toml .
+	@poetry run ruff check .
+	@poetry run ruff format --check .
+	@poetry run basedpyright
+	@poetry run docformatter --check $$(git ls-files '*.py')
+
+.PHONY: format
+format:
+	@poetry run ruff format .
+	@poetry run ruff check --fix .
+	@poetry run docformatter --in-place $$(git ls-files '*.py')
 
 build:
-	@docker-compose build cumplo-orchestrator --build-arg CUMPLO_PYPI_BASE64_KEY=`base64 -i cumplo-pypi-credentials.json`
+	@CUMPLO_PYPI_TOKEN=$$(gcloud auth print-access-token) docker compose build cumplo-orchestrator
 
 start:
 	@docker-compose up -d cumplo-orchestrator
