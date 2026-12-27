@@ -1,28 +1,23 @@
-"""Router for distributing funding request events to configured user channels."""
+"""Distribution of the available funding requests."""
 
 from http import HTTPStatus
-from logging import getLogger
 
 from cumplo_common.database import firestore
 from cumplo_common.integrations.cloud_pubsub import CloudPubSub
-from cumplo_common.models import PrivateEvent
-from cumplo_common.models.funding_request import FundingRequest
-from fastapi import APIRouter, Request
+from cumplo_common.models import FundingRequest, PrivateEvent, User
+from fastapi import APIRouter
 
-logger = getLogger(__name__)
+from cumplo_orchestrator.business.distribution import distribute
 
 router = APIRouter(prefix="/funding-requests")
 
 
-@router.post(path="/distribute", status_code=HTTPStatus.NO_CONTENT)
-def _filter_funding_requests(_request: Request, payload: list[FundingRequest]) -> None:
-    """Distributes the available funding requests event among the users who have configured channels."""
-    logger.info(f"Distributing {len(payload)} available funding requests")
-    for user in firestore.client.users.list():  # pyright: ignore[reportPrivateImportUsage]
-        if not user.channels:
-            logger.info(f"User {user.id} has no channels configured. Skipping")
-            continue
+def _publish(user: User, content: list[dict]) -> None:
+    """Ask for the funding requests to be filtered for a user."""
+    CloudPubSub.publish(content=content, topic=PrivateEvent.FUNDING_REQUEST_FILTER, id_user=str(user.id))
 
-        logger.info(f"Emiting event for user {user.id} about available funding requests")
-        content = [funding_request.json() for funding_request in payload]
-        CloudPubSub.publish(content=content, topic=PrivateEvent.FUNDING_REQUEST_FILTER, id_user=str(user.id))
+
+@router.post(path="/distribute", status_code=HTTPStatus.NO_CONTENT)
+def _distribute_funding_requests(payload: list[FundingRequest]) -> None:
+    """Offer the available funding requests to the users."""
+    distribute(payload, firestore.client.users.list(), _publish)
